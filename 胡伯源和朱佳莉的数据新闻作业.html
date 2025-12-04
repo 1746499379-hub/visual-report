@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI世代：分岔的未来 | 2024深度报告</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            /* 赛博深空配色 */
+            --bg-core: #050507;
+            --accent-cn: #ff2a2a;   /* 霓虹红 */
+            --accent-us: #00f3ff;   /* 赛博蓝 */
+            --accent-tech: #00f3ff;
+            
+            --glass-surface: rgba(20, 22, 28, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-highlight: rgba(255, 255, 255, 0.15);
+            
+            --text-main: #f0f0f0;
+            --text-sub: #8899a6;
+        }
+
+        * { box-sizing: border-box; }
+        
+        body {
+            margin: 0; padding: 0;
+            background-color: var(--bg-core);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            line-height: 1.8;
+            cursor: default;
+        }
+
+        /* --- 0. 系统启动页 (Boot) --- */
+        #boot-layer {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; z-index: 9999;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+        }
+        .boot-text {
+            font-family: 'Space Grotesk', monospace; color: var(--accent-tech);
+            font-size: 1.5rem; letter-spacing: 4px; margin-bottom: 20px;
+            text-shadow: 0 0 15px var(--accent-tech);
+        }
+        .boot-bar {
+            width: 200px; height: 2px; background: rgba(255,255,255,0.1); position: relative; overflow: hidden;
+        }
+        .boot-progress {
+            position: absolute; left: 0; top: 0; height: 100%; width: 0%;
+            background: var(--accent-tech);
+            box-shadow: 0 0 20px var(--accent-tech);
+        }
+
+        /* --- 1. 动态背景 (Environment) --- */
+        .noise-overlay {
+            position: fixed; inset: 0; pointer-events: none; z-index: 1000; opacity: 0.04;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        .bg-grid {
+            position: fixed; inset: 0; z-index: -2; opacity: 0.3;
+            background-image: 
+                linear-gradient(rgba(0, 243, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 243, 255, 0.05) 1px, transparent 1px);
+            background-size: 60px 60px;
+            transform: perspective(1000px) rotateX(60deg) translateY(-100px) scale(2);
+            animation: gridFlow 30s linear infinite;
+            mask-image: linear-gradient(to bottom, transparent 0%, black 40%, transparent 100%);
+        }
+        @keyframes gridFlow { 0% { background-position: 0 0; } 100% { background-position: 0 60px; } }
+
+        /* 鼠标光晕 */
+        #cursor-glow {
+            position: fixed; width: 600px; height: 600px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(0, 243, 255, 0.06) 0%, transparent 70%);
+            transform: translate(-50%, -50%); pointer-events: none; z-index: -1;
+            transition: opacity 0.3s;
+        }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 2; }
+
+        /* --- 2. 头部 Hero --- */
+        header { 
+            height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; 
+            text-align: center; perspective: 1000px;
+        }
+        
+        .hero-tag {
+            padding: 6px 14px; border: 1px solid var(--accent-tech); color: var(--accent-tech);
+            font-family: 'Space Grotesk'; font-size: 0.8rem; letter-spacing: 3px; margin-bottom: 30px;
+            border-radius: 100px; box-shadow: 0 0 20px rgba(0, 243, 255, 0.15); opacity: 0;
+        }
+
+        .hero-title {
+            font-family: 'Space Grotesk', sans-serif; font-size: clamp(3rem, 7vw, 5.5rem); font-weight: 700;
+            line-height: 1.1; margin-bottom: 24px; color: #fff;
+            text-shadow: 0 0 60px rgba(255,255,255,0.15); opacity: 0;
+        }
+        
+        .hero-subtitle {
+            font-size: 1.2rem; color: var(--text-sub); max-width: 680px; font-weight: 300; opacity: 0;
+        }
+
+        .scroll-hint {
+            margin-top: 80px; color: var(--accent-tech); font-size: 0.9rem; letter-spacing: 3px; 
+            animation: float 2s infinite; opacity: 0;
+        }
+        @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(10px)} }
+
+        /* --- 3. 导航栏 --- */
+        nav {
+            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px);
+            background: rgba(11, 14, 20, 0.85); border: 1px solid var(--glass-border);
+            border-radius: 50px; padding: 10px 10px; z-index: 1000;
+            display: flex; gap: 5px; backdrop-filter: blur(15px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+            width: max-content; max-width: 90vw; overflow-x: auto;
+        }
+        
+        nav a {
+            color: var(--text-sub); text-decoration: none; padding: 10px 20px; 
+            border-radius: 30px; font-size: 0.85rem; font-weight: 500; transition: 0.3s;
+            white-space: nowrap;
+        }
+        nav a:hover, nav a.active { color: #0b0e14; background: #fff; font-weight: 700; }
+
+        /* --- 4. 全息卡片 (Glass Card) --- */
+        .viz-section { margin-bottom: 180px; opacity: 0; transform: translateY(50px); }
+
+        .glass-card {
+            background: var(--glass-surface); border: 1px solid var(--glass-border); border-radius: 24px;
+            padding: 48px; position: relative; overflow: hidden;
+            backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+            box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.6);
+            transition: border-color 0.3s, transform 0.3s;
+            transform-style: preserve-3d;
+        }
+        
+        .glass-card:hover { border-color: rgba(255,255,255,0.25); transform: translateY(-5px); }
+
+        /* --- 5. 叙事文本 --- */
+        .section-header { display: flex; align-items: center; margin-bottom: 40px; border-left: 4px solid var(--accent-tech); padding-left: 20px; }
+        .section-num { 
+            font-family: 'Space Grotesk'; font-size: 3rem; color: rgba(255,255,255,0.05); 
+            font-weight: 700; line-height: 1; margin-right: 20px;
+        }
+        .section-title h2 { font-family: 'Space Grotesk'; font-size: 2rem; margin: 0; font-weight: 700; letter-spacing: -0.5px; }
+        .section-title span { display: block; font-size: 0.8rem; color: var(--accent-tech); letter-spacing: 2px; margin-bottom: 5px; text-transform: uppercase; }
+
+        .narrative-text {
+            font-size: 1.1rem; color: #d1d5db; margin-bottom: 40px; text-align: justify;
+        }
+        
+        .hl-cn { color: var(--accent-cn); font-weight: 600; padding-bottom: 2px; border-bottom: 1px solid rgba(255, 42, 42, 0.3); }
+        .hl-us { color: var(--accent-us); font-weight: 600; padding-bottom: 2px; border-bottom: 1px solid rgba(0, 243, 255, 0.3); }
+
+        /* --- 6. 漫画分镜 --- */
+        .comic-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 40px 0; }
+        .comic-panel { 
+            height: 400px; position: relative; border-radius: 16px; overflow: hidden; 
+            border: 1px solid var(--glass-border); 
+        }
+        .comic-bg { 
+            width: 100%; height: 100%; object-fit: cover; transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+            filter: brightness(0.6) grayscale(0.2);
+        }
+        .comic-panel:hover .comic-bg { transform: scale(1.1); filter: brightness(0.9) grayscale(0); }
+        
+        .bubble {
+            position: absolute; bottom: 0; left: 0; right: 0; padding: 30px;
+            background: linear-gradient(to top, #0b0e14, transparent);
+            transform: translateY(10px); transition: 0.4s ease; opacity: 0;
+        }
+        .comic-panel:hover .bubble { transform: translateY(0); opacity: 1; }
+        .bubble h4 { margin: 0 0 8px 0; font-family: 'Space Grotesk'; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; color: #fff; }
+        .bubble p { font-size: 0.95rem; margin: 0; color: #e2e8f0; }
+
+        /* --- 7. 图表容器 --- */
+        .chart-row { display: flex; gap: 30px; flex-wrap: wrap; }
+        .half-chart { flex: 1; min-width: 300px; height: 380px; }
+        .full-chart { width: 100%; height: 500px; }
+        #sankey-chart { width: 100%; height: 600px; min-height: 600px; } 
+        #heatmap-chart { width: 100%; height: 500px; }
+        
+        /* 3D 词云 */
+        #word-cloud { height: 500px; position: relative; display: flex; justify-content: center; align-items: center; perspective: 1000px; transform-style: preserve-3d; }
+        .cloud-tag { 
+            position: absolute; font-weight: 700; cursor: default; white-space: nowrap; font-family: 'Space Grotesk';
+            transition: all 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); will-change: transform; color: var(--text-muted);
+        }
+        .cloud-tag:hover { opacity: 1 !important; transform: scale(1.5) !important; color: #fff !important; z-index: 100; text-shadow: 0 0 30px rgba(255,255,255,0.8); }
+
+        @media (max-width: 768px) {
+            .comic-row { grid-template-columns: 1fr; }
+            h1 { font-size: 2.5rem; }
+            nav { width: 95%; justify-content: flex-start; overflow-x: auto; padding: 10px; }
+            .half-chart { width: 100%; min-width: 100%; }
+            .glass-card { padding: 24px; }
+            #sankey-chart { height: 500px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="boot-layer">
+    <div class="boot-text">INITIALIZING CORE...</div>
+    <div class="boot-bar"><div class="boot-progress"></div></div>
+</div>
+
+<div class="noise-overlay"></div>
+<div class="bg-grid"></div>
+<div id="cursor-glow"></div>
+
+<nav id="navbar">
+    <a href="#intro">引言</a>
+    <a href="#data1">渗透率</a>
+    <a href="#data2">焦虑</a>
+    <a href="#data3">用途</a>
+    <a href="#data-sankey">流向</a>
+    <a href="#data-heat">依赖</a>
+    <a href="#data4">认知</a>
+    <a href="#data5">STEM</a>
+    <a href="#end">结语</a>
+</nav>
+
+<div class="container">
+    <header id="hero">
+        <div class="hero-tag">DATA JOURNALISM 2024</div>
+        <div class="hero-title">AI世代：分岔的未来</div>
+        <div class="hero-subtitle">
+            2022.11.30 · Global AI Adoption Report<br>
+            当生成式 AI 成为大学校园的“新基建”，中美两国大学生正在走向截然不同的数字未来。
+        </div>
+        <div class="scroll-hint">SCROLL TO EXPLORE ▼</div>
+    </header>
+
+    <div id="intro" class="viz-section">
+        <div class="glass-card tilt-card">
+            <div class="narrative-text">
+                <p>2022年11月30日，OpenAI 低调宣布了 ChatGPT 演示版，推倒了教育变革的多米诺骨牌。大学的期末周悄然而至，全球宿舍灯火通明，AI 让复习方式发生了天翻地覆的变化。</p>
+                <p>相隔 11,000 公里，两群被视为“数字原住民”的年轻人，虽然都拿到了通往未来的钥匙，但打开的似乎是两扇完全不同的门……</p>
+            </div>
+            <div class="comic-row">
+                <div class="comic-panel">
+                    <img src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?q=80&w=2070&auto=format&fit=crop" class="comic-bg" alt="China Code">
+                    <div class="bubble">
+                        <h4>BEIJING · 小刘 (CS)</h4>
+                        <p style="color:#fff">"项目丢给AI，<span style="color:var(--accent-cn)">1分钟内</span>生成完整代码。它搞定了我一周的难题，但我开始怀疑自己的价值。"</p>
+                    </div>
+                </div>
+                <div class="comic-panel">
+                    <img src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?q=80&w=2071&auto=format&fit=crop" class="comic-bg" alt="US Thinking">
+                    <div class="bubble">
+                        <h4>PHILLY · 小焦 (Law)</h4>
+                        <p style="color:#fff">"用AI找灵感，感觉<span style="color:var(--accent-us)">大脑被抽空</span>。我在用它辅助思考，而不是直接索要答案。"</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="data1" class="viz-section">
+        <div class="section-header">
+            <div class="section-num">01</div>
+            <div class="section-title"><span>Adoption Rate</span><h2>技术拥抱姿态</h2></div>
+        </div>
+        <div class="glass-card tilt-card">
+            <p class="narrative-text">
+                数据揭示了惊人的普及率差异。中国高校展现出更激进的姿态，
+                <span class="hl-cn">94.1%</span> 的学生已使用过生成式AI，远超美国的 <span class="hl-us">85%</span>。
+                这与国内高校数字化基础设施的快速推进不无关系。
+            </p>
+            <div class="chart-row">
+                <div id="gauge-cn" class="half-chart"></div>
+                <div id="gauge-us" class="half-chart"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="data2" class="viz-section">
+        <div class="section-header">
+            <div class="section-num">02</div>
+            <div class="section-title"><span>Anxiety Spectrum</span><h2>焦虑的维度</h2></div>
+        </div>
+        <div class="glass-card tilt-card">
+            <p class="narrative-text">
+                虽然中美学生都最在乎“隐私泄露”，但深层焦虑却因文化而异。
+                <span class="hl-cn">中国学生</span>更关注“违法犯罪”（合规性），反映了对外部规则的重视；
+                <span class="hl-us">美国学生</span>则更担忧“思考能力丧失”（主体性），恐惧个人价值被剥夺。
+            </p>
+            <div id="radar-chart" class="full-chart"></div>
+        </div>
+    </div>
+
+    <div id="data3" class="viz-section">
+        <div class="section-header">
+            <div class="section-num">03</div>
+            <div class="section-title"><span>Usage Pattern</span><h2>工具 OR 导师？</h2></div>
+        </div>
+        <div class="chart-row">
+            <div class="glass-card half-chart tilt-card" style="border-top: 4px solid var(--accent-cn);">
+                <h3 style="color:var(--accent-cn); margin:0 0 20px 0; font-family:'Space Grotesk'">🇨🇳 追求产出 (Output)</h3>
+                <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom: 20px;">
+                    侧重结果交付：学术研究(66.4%)、写代码(62.9%)。
+                </p>
+                <div id="bar-cn" style="width:100%; height:300px;"></div>
+            </div>
+            <div class="glass-card half-chart tilt-card" style="border-top: 4px solid var(--accent-us);">
+                <h3 style="color:var(--accent-us); margin:0 0 20px 0; font-family:'Space Grotesk'">🇺🇸 辅助思考 (Process)</h3>
+                <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom: 20px;">
+                    侧重过程辅助：头脑风暴(55%)、备考复习(46%)。
+                </p>
+                <div id="bar-us" style="width:100%; height:300px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="data-sankey" class="viz-section">
+        <div class="section-header">
+            <div class="section-num">04</div>
+            <div class="section-title"><span>Major Flow</span><h2>专业流向差异</h2></div>
+        </div>
+        <div class="glass-card tilt-card">
+            <p class="narrative-text">
+                桑基图重构了不同专业的AI使用流向。
+                <span class="hl-us">美国</span> 分布较为均衡，计算机(72)、商科(62)和自然科学(59)齐头并进。
+                而<span class="hl-cn">中国</span> 呈现出明显的“其他工科”(44) 和 “医疗/教育” 聚集特征。
+            </p>
+            <div id="sankey-chart"></div>
+        </div>
+    </div>
+
+    <div id="data-heat" class="viz-section">
+        <div class="section-header">
+            <div class="section-num">05</div>
+            <div class="section-title"><span>Dependency Trap</span><h2>依赖陷阱：高频即外脑</h2></div>
+        </div>
+        <div class="glass-card tilt-card">
+            <p class="narrative-text">
+                数据揭示了一个令人警惕的趋势：<strong>使用时间越长，对AI的心理依赖越重。</strong>
+                当每周使用时长超过8小时，认为AI“非常重要”的比例飙升至 <span class="hl-cn">85.2%</span>。
+            </p>
+            <div id="heatmap-chart" class="full-chart"></div>
+        </div>
+    </div>
+
+    <div id="data4" class="viz-section">
+        <div class="section-header">
+            <div class="section-num">06</div>
+            <div class="section-title"><span>Cognitive Gap</span><h2>自信与盲区</h2></div>
+        </div>
+        <div class="glass-card tilt-card">
+            <p class="narrative-text">
+                <span style="font-size:1.2em; font-weight:bold; color:var(--text-main)">87%</span> 的中国学生自信满满地认为自己“了解AI”，但这种自信是虚幻的。
+                当具体问到“身心健康风险”时，只有14%的人意识到问题。
+                好消息是：<strong>学历越高，越清醒。</strong>博士生的风险意识几乎是本科生的两倍。
+            </p>
+            <div id="bar-gap" class="full-chart"></div>
+            <div style="margin-top:10px; text-align:center; font-size:0.8rem; opacity:0.6">* 虚线框代表“自信程度”，实心条代表“实际风险认知”</div>
+        </div>
+    </div>
+
+    <div id="data5" class="viz-section">
+        <div class="section-header">
+            <div class="section-num">07</div>
+            <div class="section-title"><span>Anxiety Index</span><h2>谁在害怕？</h2></div>
+        </div>
+        <div class="glass-card tilt-card">
+            <p class="narrative-text">
+                反直觉的是，<strong>STEM 专业</strong>（理工科）学生比文科生有更强的“被替代焦虑感”。
+                因为他们最直观地见证了AI生成代码的恐怖效率，这种高效带来了更深的职业危机感。
+            </p>
+            <div id="stem-chart" style="width:100%; height: 350px;"></div>
+        </div>
+    </div>
+
+    <div id="end" class="viz-section" style="text-align: center; margin-bottom: 120px;">
+        <h2 style="font-family:'Space Grotesk'; font-size: 2.5rem; margin-bottom: 40px; color: #fff;">除了答案，还剩下什么？</h2>
+        
+        <div id="word-cloud"></div>
+
+        <div style="margin-top: 60px; display: inline-block; padding: 48px; background: rgba(30, 41, 59, 0.5); border-radius: 24px; border: 1px solid rgba(255,255,255,0.1); max-width: 800px; text-align: left; backdrop-filter: blur(20px);">
+            <p style="font-size: 1.2rem; line-height: 2; margin: 0; color: #e2e8f0;">
+                真正的危机不在于 AI 是否会取代我们，而在于我们是否会因为过度依赖“确定的答案”，
+                而失去了提出 <span class="hl-us">“好问题”</span> 的能力。
+                “判断力”与“批判性思维”将是我们手中仅剩、也是最珍贵的底牌。
+            </p>
+        </div>
+        
+        <footer style="margin-top: 100px; color: var(--text-muted); font-size: 0.85rem;">
+            制作成员：胡伯源，朱佳莉 &bull; 数据新闻作业 2024
+        </footer>
+    </div>
+
+</div>
+
+<script>
+    // --- 1. 启动 & 动画逻辑 (GSAP) ---
+    window.onload = function() {
+        const tl = gsap.timeline();
+        
+        // 进度条加载
+        tl.to(".boot-progress", { width: "100%", duration: 1.5, ease: "power2.inOut" })
+          // 幕布拉开
+          .to("#boot-layer", { y: "-100%", duration: 1, ease: "power4.inOut" })
+          // 头部元素入场
+          .to(".hero-tag", { opacity: 1, y: 0, duration: 1, ease: "power2.out" })
+          .to(".hero-title", { opacity: 1, y: 0, duration: 1.2, ease: "power3.out" }, "-=0.8")
+          .to(".hero-subtitle", { opacity: 1, y: 0, duration: 1, ease: "power2.out" }, "-=0.8")
+          .to(".scroll-hint", { opacity: 1, y: 0, duration: 1 }, "-=0.5")
+          .to("nav", { y: 0, opacity: 1, duration: 1, ease: "back.out(1.7)" }, "-=0.5");
+    };
+
+    // --- 2. 滚动触发动画 (ScrollTrigger) ---
+    gsap.registerPlugin(ScrollTrigger);
+    
+    document.querySelectorAll('.viz-section').forEach((section, index) => {
+        // 卡片上浮淡入
+        gsap.to(section, {
+            scrollTrigger: {
+                trigger: section,
+                start: "top 85%", // 元素顶部到达视口85%时触发
+                toggleActions: "play none none reverse"
+            },
+            opacity: 1,
+            y: 0,
+            duration: 1,
+            ease: "power3.out"
+        });
+
+        // 导航高亮联动
+        ScrollTrigger.create({
+            trigger: section,
+            start: "top 50%",
+            end: "bottom 50%",
+            onEnter: () => updateNav(section.id),
+            onEnterBack: () => updateNav(section.id)
+        });
+    });
+
+    function updateNav(id) {
+        if(!id) return;
+        document.querySelectorAll('nav a').forEach(a => {
+            a.classList.toggle('active', a.getAttribute('href') === '#' + id);
+        });
+    }
+
+    // --- 3. 3D 卡片倾斜交互 ---
+    document.querySelectorAll('.tilt-card').forEach(card => {
+        card.addEventListener('mousemove', (e) => {
+            const rect = card.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+            
+            const rotateX = ((y - centerY) / centerY) * -3; // Max 3deg rotation
+            const rotateY = ((x - centerX) / centerX) * 3;
+
+            gsap.to(card, {
+                rotationX: rotateX,
+                rotationY: rotateY,
+                transformPerspective: 1000,
+                duration: 0.4,
+                ease: "power2.out"
+            });
+        });
+
+        card.addEventListener('mouseleave', () => {
+            gsap.to(card, { rotationX: 0, rotationY: 0, duration: 0.6, ease: "elastic.out(1, 0.5)" });
+        });
+    });
+
+    // 鼠标光效
+    document.addEventListener('mousemove', (e) => {
+        // Simple spotlight effect logic can be added here if needed, 
+        // currently using CSS fixed background for performance
+    });
+
+    // --- 4. ECharts 初始化 ---
+    document.addEventListener('DOMContentLoaded', function() {
+        const colors = { cn: '#ff4757', us: '#00f3ff', text: '#cbd5e1', grid: '#334155' };
+        const tooltipConfig = { 
+            backgroundColor: 'rgba(15, 23, 42, 0.95)', 
+            borderColor: '#334155', 
+            textStyle: { color: '#f8fafc' }, 
+            backdropFilter: 'blur(10px)', 
+            padding: 16,
+            borderRadius: 12,
+            shadowColor: 'rgba(0, 0, 0, 0.5)',
+            shadowBlur: 20
+        };
+
+        // 1. Gauge
+        const gaugeCn = echarts.init(document.getElementById('gauge-cn'));
+        const gaugeUs = echarts.init(document.getElementById('gauge-us'));
+        const gaugeOpt = (val, color, name) => ({
+            series: [{
+                type: 'gauge', startAngle: 180, endAngle: 0, min: 0, max: 100, splitNumber: 1,
+                itemStyle: { color: color, shadowBlur: 20, shadowColor: color },
+                progress: { show: true, width: 25 }, pointer: { show: false },
+                axisLine: { lineStyle: { width: 25, color: [[1, 'rgba(255,255,255,0.05)']] } },
+                axisTick: { show: false }, splitLine: { show: false }, axisLabel: { show: false },
+                detail: { valueAnimation: true, offsetCenter: [0, '10%'], fontSize: 50, color: '#fff', formatter: '{value}%', fontFamily: 'Space Grotesk', fontWeight: 700 },
+                title: { offsetCenter: [0, '55%'], fontSize: 14, color: colors.text },
+                data: [{ value: val, name: name }]
+            }]
+        });
+        gaugeCn.setOption(gaugeOpt(94.1, colors.cn, '中国'));
+        gaugeUs.setOption(gaugeOpt(85, colors.us, '美国'));
+
+        // 2. Radar
+        const radar = echarts.init(document.getElementById('radar-chart'));
+        radar.setOption({
+            tooltip: tooltipConfig, legend: { bottom: 0, textStyle: { color: colors.text } },
+            radar: { indicator: [{ name: '隐私泄露', max: 70 }, { name: '内容准确性', max: 50 }, { name: '思考能力', max: 50 }, { name: '伦理道德', max: 50 }, { name: '违法犯罪', max: 50 }], shape: 'circle', splitArea: { areaStyle: { color: ['rgba(255,255,255,0.02)', 'rgba(255,255,255,0.05)'] } }, axisName: { color: colors.text } },
+            series: [{ type: 'radar', symbol: 'none', lineStyle: { width: 3 }, data: [{ value: [60, 30, 20, 30, 50], name: '中国学生', itemStyle: { color: colors.cn }, areaStyle: { color: 'rgba(255, 71, 87, 0.2)' } }, { value: [40, 20, 40, 30, 10], name: '美国学生', itemStyle: { color: colors.us }, areaStyle: { color: 'rgba(0, 243, 255, 0.2)' } }], animationEasing: 'elasticOut', animationDelay: 300 }]
+        });
+
+        // 3. Bar Charts (New Energy Bars Style)
+        const barCn = echarts.init(document.getElementById('bar-cn'));
+        const barUs = echarts.init(document.getElementById('bar-us'));
+        const barOpt = (data, color, alignLeft) => ({
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, ...tooltipConfig },
+            grid: { top: 10, bottom: 10, left: alignLeft ? 10 : 80, right: alignLeft ? 80 : 10, containLabel: false },
+            xAxis: { show: false }, yAxis: { type: 'category', data: data.map(i => i.name), inverse: true, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { show: true, color: '#fff', fontSize: 12, margin: 15, align: alignLeft ? 'left' : 'right' }, position: alignLeft ? 'right' : 'left' },
+            series: [{ type: 'bar', data: data.map(i => i.value), barWidth: 14, showBackground: true, backgroundStyle: { color: 'rgba(255,255,255,0.05)', borderRadius: 7 }, itemStyle: { borderRadius: 7, color: color }, label: { show: true, position: alignLeft ? 'insideRight' : 'insideLeft', formatter: '{c}%', color: '#fff', fontSize: 10, padding: [0, 5] }, animationEasing: 'elasticOut', animationDelay: (idx) => idx * 100 + 500 }]
+        });
+        barCn.setOption(barOpt([{name:'学术研究', value:66.4}, {name:'课程作业', value:64.7}, {name:'写代码', value:62.9}, {name:'生活咨询', value:48.5}, {name:'创意写作', value:22.1}], colors.cn, false));
+        barUs.setOption(barOpt([{name:'头脑风暴', value:55}, {name:'备考复习', value:46}, {name:'生成梗概', value:38}, {name:'编写大纲', value:31}, {name:'检查作业', value:26}], colors.us, true));
+
+        // 4. Sankey with Flux Particles
+        const sankey = echarts.init(document.getElementById('sankey-chart'));
+        
+        function getLines() {
+            let res = [];
+            for(let i=0; i<80; i++) {
+                // USA flow (top) vs CN flow (bottom) rough approximation
+                let y1 = Math.random() > 0.5 ? 10 + Math.random()*25 : 65 + Math.random()*25;
+                let y2 = 5 + Math.random()*90;
+                // Add curvature
+                res.push({ coords: [[5, y1], [50, (y1+y2)/2 + (Math.random()-0.5)*20], [95, y2]] });
+            }
+            return res;
+        }
+
+        sankey.setOption({
+            tooltip: { trigger: 'item', ...tooltipConfig },
+            color: ['#3742fa', '#ff4757', '#a55eea', '#2bcbba', '#fd9644', '#fc5c65', '#45aaf2', '#a55eea', '#2bcbba', '#fd9644', '#ff4757'],
+            series: [
+                {
+                    type: 'sankey', z: 2, left: '5%', right: '5%', top: '5%', bottom: '5%', nodeGap: 12, layoutIterations: 64,
+                    label: { color: '#fff', fontSize: 13 }, 
+                    itemStyle: { borderWidth: 0 }, 
+                    lineStyle: { color: 'gradient', curveness: 0.5, opacity: 0.2 }, 
+                    // Real Data
+                    data: [
+                        {name:'美国'}, {name:'中国'}, 
+                        {name:'计算机'}, {name:'商科'}, {name:'自然科学/工程'}, {name:'社会科学'}, 
+                        {name:'人文艺术'}, {name:'医疗/教育'}, {name:'其他工科'}, {name:'人文社科'}, {name:'医疗'}
+                    ],
+                    links: [
+                        {source:'美国', target:'计算机', value:72}, {source:'美国', target:'商科', value:62}, {source:'美国', target:'自然科学/工程', value:59}, 
+                        {source:'美国', target:'社会科学', value:55}, {source:'美国', target:'人文艺术', value:52}, 
+                        {source:'中国', target:'其他工科', value:44}, {source:'中国', target:'医疗/教育', value:25}, {source:'中国', target:'计算机', value:22}, 
+                        {source:'中国', target:'医疗', value:18}, {source:'中国', target:'人文社科', value:12}
+                    ]
+                },
+                // Particle Flow Layer
+                {
+                    type: 'lines', coordinateSystem: 'cartesian2d', z: 3,
+                    effect: { show: true, period: 2, trailLength: 0.2, color: 'rgba(255,255,255,0.8)', symbolSize: 2, loop: true },
+                    lineStyle: { color: 'transparent', curveness: 0.5 },
+                    data: getLines()
+                }
+            ], 
+            xAxis:{show:false,min:0,max:100}, yAxis:{show:false,min:0,max:100}, grid:{top:0,bottom:0,left:0,right:0}
+        });
+
+        // 5. Heatmap (Real Data)
+        const heat = echarts.init(document.getElementById('heatmap-chart'));
+        const rawData = [
+            [12.3, 41.5, 36.9, 6.7, 2.6], // <1h
+            [33.5, 52.7, 12.6, 1.2, 0.0], // 1-3h
+            [68.5, 30.4, 1.1, 0.0, 0.0],  // 3-8h
+            [85.2, 13.1, 1.6, 0.0, 0.0]   // >8h
+        ];
+        const heatData = [];
+        rawData.forEach((row, yIndex) => { row.forEach((val, xIndex) => { heatData.push([xIndex, yIndex, val]); }); });
+
+        heat.setOption({
+            tooltip: { position: 'top', ...tooltipConfig, formatter: p => `占比: ${p.data[2]}%` },
+            grid: { top: '10%', bottom: '15%', left: '15%' },
+            xAxis: { type: 'category', data: ['非常重要', '比较重要', '一般', '不太重要', '完全不重要'], axisLabel: { color: '#94a3b8', rotate: 0 }, axisTick: { show: false } },
+            yAxis: { type: 'category', data: ['1小时以下', '1-3 小时', '3-8 小时', '8小时以上'], axisLabel: { color: '#fff' }, axisTick: { show: false } },
+            visualMap: { min: 0, max: 90, calculable: true, orient: 'horizontal', left: 'center', bottom: 0, inRange: { color: ['#2f3542', '#574b90', '#ff4757'] }, textStyle: { color: '#fff' } },
+            series: [{ type: 'heatmap', data: heatData, label: { show: true, color: '#fff' }, itemStyle: { borderRadius: 4, borderColor: '#0b0e14', borderWidth: 2 }, animationEasing: 'elasticOut' }]
+        });
+
+        // 6. Bar Gap
+        const barGap = echarts.init(document.getElementById('bar-gap'));
+        barGap.setOption({
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, ...tooltipConfig }, legend: { right: 0, textStyle: { color: '#ccc' } }, grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true }, xAxis: { type: 'value', show: false }, yAxis: { type: 'category', data: ['身心健康', '算法偏见', '违法犯罪', '隐私泄露'], axisLine: { show: false }, axisLabel: { color: '#fff' } },
+            series: [{ name: '自信程度', type: 'bar', data: [87, 87, 87, 87], barWidth: 20, z: 1, itemStyle: { color: 'transparent', borderColor: 'rgba(255,255,255,0.3)', borderWidth: 1, borderType: 'dashed', borderRadius: 4 } }, { name: '实际认知', type: 'bar', data: [14, 24, 45, 60], barWidth: 12, barGap: '-80%', z: 2, itemStyle: { borderRadius: 4, color: new echarts.graphic.LinearGradient(1,0,0,0, [{offset:0, color:'#a55eea'}, {offset:1, color:'#8854d0'}]) } }]
+        });
+
+        // 7. STEM
+        const stem = echarts.init(document.getElementById('stem-chart'));
+        stem.setOption({
+            tooltip: { trigger: 'item', ...tooltipConfig }, grid: { top: 30, bottom: 30 }, xAxis: { type: 'category', data: ['STEM专业', '非STEM专业'], axisLine: { show: false }, axisLabel: { color: '#fff', fontSize: 16 } }, yAxis: { type: 'value', show: false },
+            series: [{ type: 'bar', barWidth: 60, data: [{ value: 33, itemStyle: { color: '#00f3ff', shadowBlur: 20, shadowColor: '#00f3ff' } }, { value: 30, itemStyle: { color: '#a55eea', shadowBlur: 20, shadowColor: '#a55eea' } }], label: { show: true, position: 'top', formatter: '{c}% \n焦虑指数', color: '#fff', lineHeight: 22 }, animationEasing: 'elasticOut', animationDelay: 200 }]
+        });
+
+        // 8. 3D Word Cloud (Real Keywords)
+        const words = [
+            {t:'它让我思考变少', w:50, c:'#ffeb3b'}, {t:'我太依赖他了', w:45, c:'#ff0055'}, {t:'它帮我理解很多概念', w:40, c:'#fff'}, 
+            {t:'中立', w:30, c:'#94a3b8'}, {t:'纠结', w:35, c:'#00f3ff'}, {t:'效率', w:25, c:'#00e676'}, 
+            {t:'被取代', w:20, c:'#ff3d00'}, {t:'懒惰', w:20, c:'#ff9100'}, {t:'创新', w:15, c:'#d500f9'}
+        ];
+        const cloud = document.getElementById('word-cloud');
+        let tags = []; const radius = 220;
+        
+        function initCloud() {
+            cloud.innerHTML = ''; tags = [];
+            words.forEach((w, i) => {
+                const el = document.createElement('div'); el.className = 'cloud-tag'; el.innerText = w.t; el.style.color = w.c; el.style.fontSize = (w.w/1.8)+'px';
+                cloud.appendChild(el);
+                const phi = Math.acos(-1 + (2 * i) / words.length); const theta = Math.sqrt(words.length * Math.PI) * phi;
+                tags.push({ el, x: radius * Math.cos(theta) * Math.sin(phi), y: radius * Math.sin(theta) * Math.sin(phi), z: radius * Math.cos(phi) });
+            });
+        }
+        let angleX = 0.001, angleY = 0.001;
+        function animateCloud() {
+            angleX += 0.001; angleY += 0.001;
+            tags.forEach(t => {
+                const cosX = Math.cos(angleX), sinX = Math.sin(angleX); const cosY = Math.cos(angleY), sinY = Math.sin(angleY);
+                let y = t.y * cosX - t.z * sinX; let z = t.y * sinX + t.z * cosX; let x = t.x * cosY - z * sinY; z = t.x * sinY + z * cosY;
+                t.x = x; t.y = y; t.z = z;
+                const scale = (400 + z) / 400; const alpha = (z + radius) / (2 * radius);
+                t.el.style.transform = `translate3d(${x}px, ${y}px, ${z}px) scale(${scale})`; t.el.style.opacity = alpha + 0.3;
+            });
+            requestAnimationFrame(animateCloud);
+        }
+        initCloud(); animateCloud();
+
+        // Resize Listener
+        let timer;
+        window.addEventListener('resize', () => {
+            clearTimeout(timer); timer = setTimeout(() => {
+                [gaugeCn, gaugeUs, radar, barCn, barUs, sankey, heat, barGap, stem].forEach(c => c.resize());
+            }, 100);
+        });
+    });
+</script>
+</body>
+</html>
